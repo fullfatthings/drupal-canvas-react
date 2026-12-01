@@ -1,4 +1,4 @@
-import { parse } from 'react-docgen-typescript'
+import { parse, type ComponentDoc } from 'react-docgen-typescript'
 import * as fs from 'fs'
 import * as path from 'path'
 import type {
@@ -202,16 +202,22 @@ export async function generateComponentIndex(
 
   const result = []
 
+  // Parse every file in one TypeScript program; one parse() per file rebuilds it each time.
+  const filePaths = Object.values(components).map((entry) => path.resolve(cwd, entry.path))
+  const docsByFile = new Map<string, ComponentDoc>()
+  for (const doc of parse([...new Set(filePaths)], {
+    shouldExtractLiteralValuesFromEnum: false,
+    shouldRemoveUndefinedFromOptional: true,
+  })) {
+    // TypeScript reports '/' separators; normalise so Windows paths match.
+    const key = path.normalize(doc.filePath)
+    if (!docsByFile.has(key)) docsByFile.set(key, doc)
+  }
+
   for (const [id, entry] of Object.entries(components)) {
     const filePath = path.resolve(cwd, entry.path)
 
-    // Parse TypeScript props
-    const parsed = parse(filePath, {
-      shouldExtractLiteralValuesFromEnum: false,
-      shouldRemoveUndefinedFromOptional: true,
-    })
-
-    const componentDoc = parsed.length > 0 ? parsed[0] : null
+    const componentDoc = docsByFile.get(path.normalize(filePath)) ?? null
     const sourceCode = fs.readFileSync(filePath, 'utf-8')
 
     // Check if we have enough info to include this component
