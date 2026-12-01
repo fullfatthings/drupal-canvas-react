@@ -1,6 +1,6 @@
 {
   "name": "drupal-canvas-react",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Use Drupal Canvas to build pages from React components, then render them anywhere",
   "type": "module",
   "main": "./dist/index.js",
